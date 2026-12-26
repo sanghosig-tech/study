@@ -1,0 +1,134 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>겨울방학 공부 체크</title>
+<meta name="claude:search" content="겨울방학 공부계획표를 날짜별로 체크하는 학습 진도 관리 페이지입니다. 과목별 시작, 종료, 보강필요를 기록하고 시간 이력과 답변을 남깁니다.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light;--bg:#eef2f7;--card:#fff;--ink:#182235;--sub:#5b6779;--line:#d3dbe6;--blue:#2457c5;--ok:#127a4b;--no:#b93a32;--make:#8a5200;--makebg:#fff2d6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10151f;--card:#1a2130;--ink:#e6ebf3;--sub:#9aa7ba;--line:#2e384b;--blue:#8fb0ff;--ok:#5fd39b;--no:#ff8a80;--make:#ffc766;--makebg:#3a2d12}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10151f;--card:#1a2130;--ink:#e6ebf3;--sub:#9aa7ba;--line:#2e384b;--blue:#8fb0ff;--ok:#5fd39b;--no:#ff8a80;--make:#ffc766;--makebg:#3a2d12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:720px;margin:auto;padding:14px}h1{font-size:22px;margin:4px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}.on{border-color:var(--blue);color:var(--blue);font-weight:700}
+article{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+article.done{border-left-color:var(--ok)}article.miss{border-left-color:var(--no)}article.make{background:var(--makebg)}
+h2{font-size:16px;margin:0;display:flex;justify-content:space-between;gap:8px}.body{white-space:pre-line;color:var(--sub);margin:4px 0 8px}
+.done h2 b{color:var(--ok)}.miss h2 b{color:var(--no)}.tag{color:var(--make)}
+.chk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chk label{border:1px solid var(--line);border-radius:6px;padding:8px;cursor:pointer}
+.chk input{width:18px;height:18px;vertical-align:-3px}small{display:block;color:var(--sub);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:6px;margin-top:8px}.row input[type=text]{flex:1;min-width:0}details{margin-top:8px;color:var(--sub);font-size:13px}
+.day{display:flex;justify-content:space-between;width:100%;margin:4px 0;text-align:left}#msg{color:var(--no)}
+.nav{background:#1f3a68;color:#fff;border-radius:8px;padding:10px;justify-content:center}.nav button{background:#ffd45c;border-color:#ffd45c;color:#182235;font-weight:700}.nav input{background:#fff;color:#182235;color-scheme:light;font-weight:700}
+.nav .lbl{flex-basis:100%;text-align:center;white-space:nowrap}
+.day{gap:8px;align-items:center}.day span:last-child{white-space:nowrap}
+.day.ok{background:#d9f2e3;border-color:#127a4b;color:#0b5a36;font-weight:700}.day.ng{background:#fde3e0;border-color:#b93a32;color:#8f241e;font-weight:700}
+.today{background:#ffd45c;color:#182235;border-radius:10px;padding:1px 8px;margin-right:6px;font-style:normal;font-weight:700;font-size:12px}.day.now{border:2px solid var(--blue)}
+.note{border-left:4px solid currentColor;padding-left:8px;margin-top:6px}
+.w-아들{color:#2457c5}.w-엄마{color:#8b3fb5}.w-아빠{color:#127a4b}.w-동생{color:#8a5a00}
+@media(prefers-color-scheme:dark){.w-아들{color:#8fb0ff}.w-엄마{color:#d9a0f5}.w-아빠{color:#5fd39b}.w-동생{color:#ffc766}}
+</style></head><body><main>
+<h1>겨울방학 공부 체크</h1><div id="sum"></div>
+<div class="bar"><button id="tA">전체 현황</button><button id="tD">하루 보기</button></div>
+<div id="msg">기록을 불러오는 중입니다.</div><div id="view"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// 아래 두 값을 본인 프로젝트 값으로 바꾸세요.
+const SUPABASE_URL="https://cinrceuljysjkemkjaxe.supabase.co";
+const SUPABASE_KEY="sb_publishable_HsYkXlZo-DSxHvg76RkmoA_3621OcTG";
+let sb=null,pending=0;
+const PLAN={"2026-12-31": {"k": "방학 첫날", "t": [["수학", "공통수학2 ③ 01·03·05강 발췌\n(정승제 L69348 · 함수의 뜻·합성함수·역함수)"], ["수학 복습", "핵심 유형 15~20문항 풀기\n(고1 교과서·개념의 神 공통수학2 발췌)"], ["과학", "물리 Vortex 01 평형과 구조물의 안정성\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 1강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 1강(앞)+어휘\n(주혜연 L71765 · 주제 파악+단어)"]], "note": ""}, "2027-01-01": {"k": "공휴일 휴식", "t": [], "note": "공휴일(신정) 완전 휴식"}, "2027-01-02": {"k": "토요 오전만", "t": [["수학", "공통수학2 ③ 08·09·10강 발췌\n(분수·무리·절댓값 그래프 (+ 필요 시 ① 17·18강))"], ["수학 복습", "그래프 개형 손으로 그리기·오답\n(오후 휴식!)"]], "note": ""}, "2027-01-03": {"k": "일요일 휴식", "t": [], "note": "일요일 완전 휴식"}, "2027-01-04": {"k": "진도일", "t": [["수학", "대수 ① 1~2강\n(정승제 · 대수의 뜻, 지수법칙 / 지수의 확장 (필001~002))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 주말·복원일 체크)"], ["과학", "물리 Vortex 02 가속도 법칙과 등가속도 운동\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 2강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 1강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-05": {"k": "진도일", "t": [["수학", "대수 ① 3~4강\n(정승제 · 분수 지수 (필003~007) / 거듭제곱근 (필008~009))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 주말·복원일 체크)"], ["과학", "물리 Vortex 03 작용 반작용과 운동량 보존\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 3강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 2강(앞)+어휘\n(주혜연 L71765 · 제목 파악+단어)"]], "note": ""}, "2027-01-06": {"k": "진도일", "t": [["수학", "대수 ① 5~6강\n(정승제 · 로그의 뜻, 진수·밑 조건 (필010~011) / 로그의 성질(1) (필012~013))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 주말·복원일 체크)"], ["과학", "물리 Vortex 04 일과 에너지\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 4강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 2강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-07": {"k": "진도일", "t": [["수학", "대수 ① 7~8강\n(정승제 · 로그의 성질(2) (014~017) / 상용로그·연습문제(1) (018~022))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 주말·복원일 체크)"], ["과학", "물리 Vortex 05 역학적 에너지와 열에너지 전환\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 5강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 3강(앞)+어휘\n(주혜연 L71765 · 함축 의미+단어)"]], "note": ""}, "2027-01-08": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-09": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-10": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-11": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-12": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-13": {"k": "기억 복원 데이", "t": [["수학", "대수 ① 1~8강 오답 재풀이 + 9강\n(정승제 · 연습문제(2)·실력문제 (023~034))"], ["수학 복습", "연습·실력 핵심 예제 점검\n(헷갈린 로그·지수 공식 다시 쓰기)"], ["과학", "물리 01~05강 핵심 노트 훑기\n(조윤호 Vortex · 짝문제 틀린 것만 재풀이)"], ["국어", "개념.ZIP 1~5강 노트 복습\n(김민정 · 헷갈린 문학 개념어 체크)"], ["영어", "중심을 잡다 1~3강(앞) 단어·구문 복습\n(주혜연 L71765 · 밀린 어휘 점검)"]], "note": ""}, "2027-01-14": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-15": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-16": {"k": "공부 불가", "t": [], "note": "공부 불가일 (일정으로 휴식)"}, "2027-01-17": {"k": "일요일 휴식", "t": [], "note": "일요일 완전 휴식"}, "2027-01-18": {"k": "진도일", "t": [["수학", "대수 ① 10~11강\n(정승제 · 지수함수의 그래프 (필035~038) / 로그함수의 그래프 (필039~046))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 06 전기장과 전위차\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 6강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 3강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-19": {"k": "진도일", "t": [["수학", "대수 ① 12~13강\n(정승제 · 지수·로그함수 최대·최소(1) / 지수·로그함수 최대·최소(2))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 07 소비 전력과 전기 안전\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 7강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 4강(앞)+어휘\n(주혜연 L71765 · 함축 의미+단어)"]], "note": ""}, "2027-01-20": {"k": "진도일", "t": [["수학", "대수 ① 14~15강\n(정승제 · 산술·기하평균 (필051~053) / 지수·로그 방정식·부등식(1))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 08 축전기\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 8강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 4강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-21": {"k": "진도일", "t": [["수학", "대수 ① 16~17강\n(정승제 · 지수·로그 방정식·부등식(2) / 그래프 문제(평행이동 발견))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 09 자성체의 종류와 활용\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 9강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 5강(앞)+어휘\n(주혜연 L71765 · 요약문+단어)"]], "note": ""}, "2027-01-22": {"k": "진도일", "t": [["수학", "대수 ① 18~19강\n(정승제 · 기울기 해석·연습문제(1) / 지수·로그함수 연습문제(2))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 10 전류에 의한 자기장과 에너지 전환\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 10강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 5강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-23": {"k": "토요 오전만", "t": [["수학", "대수 ① 20강 + ② 1강\n(정승제 · 지수·로그함수 실력문제 [① 완강] / 일반각과 호도법 (필080))"], ["수학 복습", "필수예제 직접 다시 풀기\n(오후 휴식!)"]], "note": ""}, "2027-01-24": {"k": "일요일 휴식", "t": [], "note": "일요일 완전 휴식"}, "2027-01-25": {"k": "진도일", "t": [["수학", "대수 ② 2~3강\n(정승제 · 삼각비의 뜻 (필081~082) / 삼각함수의 정의)"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 11 전자기 유도와 에너지 전달\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 11강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 6강(앞)+어휘\n(주혜연 L71765 · 어법성 판단+단어)"]], "note": ""}, "2027-01-26": {"k": "진도일", "t": [["수학", "대수 ② 4~5강\n(정승제 · 각 바꾸기 공식 / 제곱관계 공식, 싸코 이야기)"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 12 빛의 파동성\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 12강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 6강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-27": {"k": "진도일", "t": [["수학", "대수 ② 6~7강\n(정승제 · 연습문제·삼각함수 그래프 밑그림 / 그래프(최댓값·최솟값·주기))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 13 빛의 굴절과 광학 기술\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 13강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 7강(앞)+어휘\n(주혜연 L71765 · 주제 심화+단어)"]], "note": ""}, "2027-01-28": {"k": "진도일", "t": [["수학", "대수 ② 8~9강\n(정승제 · 그래프(평행이동, 필097~098) / 그래프(점대칭·선대칭성))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 14 빛과 물질의 이중성\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 14강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 7강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-01-29": {"k": "진도일", "t": [["수학", "대수 ② 10~11강\n(정승제 · 그래프의 비율 (필101~103) / 삼각방정식 (필104~105))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 15 원자와 스펙트럼\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 15강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 8강(앞)+어휘\n(주혜연 L71765 · 제목 심화+단어)"]], "note": ""}, "2027-01-30": {"k": "토요 오전만", "t": [["수학", "대수 ② 12~13강\n(정승제 · 삼각부등식 (필106~109) / 그래프 연습·실력문제)"], ["수학 복습", "필수예제 직접 다시 풀기\n(오후 휴식!)"]], "note": ""}, "2027-01-31": {"k": "일요일 휴식", "t": [], "note": "일요일 완전 휴식"}, "2027-02-01": {"k": "진도일", "t": [["수학", "대수 ② 14~15강\n(정승제 · 사인법칙 (필118~121) / 코사인법칙 (필122~123))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 16 에너지띠와 반도체\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 16강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 8강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-02-02": {"k": "진도일", "t": [["수학", "대수 ② 16~17강\n(정승제 · 삼각형·사각형 넓이·연습(1) / 사인·코사인 연습(2)·실력 [② 완강])"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "물리 Vortex 17 시간과 공간의 상대성 [물리 완강]\n(조윤호 · 5Hz 개념 + 짝문제 풀기)"], ["국어", "개념.ZIP 17강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 9강(앞)+어휘\n(주혜연 L71765 · 함축 심화+단어)"]], "note": ""}, "2027-02-03": {"k": "진도일", "t": [["수학", "대수 ③ 1~2강\n(정승제 · 등차수열의 일반항 (필137~138) / 등차수열의 합 공식 (필139~140))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "화학 MATRIX 01강 화학과 우리 생활\n(양서현 · 몰·단위 개념 완성)"], ["국어", "개념.ZIP 18강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 9강(뒤)+어휘\n(주혜연 L71765 · 구문 분석 5문장)"]], "note": ""}, "2027-02-04": {"k": "진도일", "t": [["수학", "대수 ③ 3~4강\n(정승제 · 등차수열의 Sn (필141~142) / Sn의 최대·최소 (필143~144))"], ["수학 복습", "필수예제 직접 다시 풀기\n(모르는 문제는 별표 후 다시 풀기)"], ["과학", "화학 MATRIX 02강 물질 양의 단위, 몰 (1)\n(양서현 · 몰·단위 개념 완성)"], ["국어", "개념.ZIP 19강\n(김민정 · 강의 수강 + 핵심 개념어 정리)"], ["영어", "중심을 잡다 10강(앞)+어휘\n(주혜연 L71765 · 실전 적용+단어)"]], "note": ""}, "2027-02-05": {"k": "방학 마무리", "t": [["수학", "대수 ①·② 완강 + ③ 1~4강 핵심 정리\n(남은 ③ 5~19강(15강)은 개학 전 주말·저녁에 천천히)"], ["수학 복습", "자주 틀린 필수예제 최종 점검\n(오답 노트·공식 한 장 요약)"], ["과학", "화학 MATRIX 03강 물질 양의 단위, 몰 (2)\n(양서현 · 물리 17강 완강 + 화학 몰(1·2) 완강!)"], ["국어", "개념.ZIP 20강 [완강] + 단권화\n(김민정 · 문학 개념어 전 범위 마무리)"], ["영어", "중심을 잡다 10강(뒤) [완강] + 총정리\n(주혜연 L71765 · 틀린 문항 단서 최종 확인)"]], "note": ""}};
+const $=s=>document.querySelector(s),days=Object.keys(PLAN);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let day=today()<days[0]?days[0]:today()>days.at(-1)?days.at(-1):today(),tab="A",S={},ready=false,queue=Promise.resolve(),who="아들";
+const ids=Object.entries(PLAN).flatMap(([d,p])=>p.t.map((_,i)=>d+"_"+i));
+const info=id=>{const[d,i]=id.split("_");return{d,s:PLAN[d].t[i][0],c:PLAN[d].t[i][1]}};
+const get=id=>S[id]||{hist:[],notes:[]};
+const status=x=>x.s&&x.e?"완료":x.need?(x.bs&&x.be?"완료(보강)":"미완료"):x.s?"진행중":"예정";
+const fmt=t=>t?new Date(t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";
+const nm=d=>+d.slice(5,7)+"월 "+ +d.slice(8)+"일("+"일월화수목금토"[new Date(d+"T12:00").getDay()]+")";
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+function save(id,fn){ // 서버의 최신값을 읽은 뒤 변경분을 반영해 저장
+ const copy=o=>{const x=JSON.parse(JSON.stringify(o));x.hist=x.hist||[];x.notes=x.notes||[];return x};
+ const x=copy(get(id));fn(x);S[id]=x;pending++;render();
+ queue=queue.then(async()=>{const r=await sb.from("tasks").select("data").eq("id",id).maybeSingle();if(r.error)throw r.error;
+  const y=copy(r.data?.data||{});fn(y);const w=await sb.from("tasks").upsert({id,data:y});if(w.error)throw w.error;S[id]=y;$("#msg").textContent=""})
+ .catch(()=>{$("#msg").textContent="저장하지 못했습니다. 연결 상태를 확인한 뒤 새로고침해 주세요."}).finally(()=>{pending--;render()});
+}
+const LB={s:"시작",e:"종료",need:"보강필요",bs:"보강 시작",be:"보강 종료"};
+function toggle(id,k,v){save(id,x=>{
+ const set=(key,val)=>{if(!!x[key]===val)return;x[key]=val?new Date().toISOString():null;x.hist.push({t:new Date().toISOString(),w:"아들",a:LB[key]+(val?" 체크":" 해제")})};
+ set(k,v);
+ if(k=="e"&&v)set("need",false);
+ if(k=="need"){if(v){set("e",false);x.makeup=x.makeup||""}else{set("bs",false);set("be",false);x.makeup=""}}
+})}
+function card(id,make){
+ const x=get(id),p=info(id),st=status(x),a=el("article",(st.startsWith("완료")?"done":st=="미완료"?"miss":"")+(make?" make":""));
+ const h=el("h2");h.append(el("span",make?"tag":"",(make?"[보강] ":"")+p.s),el("b","",st));a.append(h);
+ if(make)a.append(el("small","","최초 학습일 "+nm(p.d)));a.append(el("div","body",p.c));
+ const c=el("div","chk");
+ (make?[["bs","시작"],["be","종료"],["again","보강필요"]]:[["s","시작"],["e","종료"],["need","보강필요"]]).forEach(([k,t])=>{
+  const l=el("label"),i=el("input");i.type="checkbox";i.checked=!!x[k];i.disabled=!ready;
+  i.onchange=()=>{if(k!="again")return toggle(id,k,i.checked);
+   save(id,y=>{y.bs=y.be=null;y.makeup="";y.hist.push({t:new Date().toISOString(),w:"아들",a:"보강 재지정 필요"})});day=p.d;render()};
+  l.append(i," "+t,el("small","",fmt(x[k])));c.append(l)});
+ a.append(c);
+ if(x.need&&!make){const r=el("div","row"),i=el("input");i.type="date";i.min=p.d;i.value=x.makeup||"";i.disabled=!ready;
+  i.onchange=()=>save(id,y=>{y.makeup=i.value;y.bs=y.be=null;y.hist.push({t:new Date().toISOString(),w:"아들",a:"보강예정일 "+(i.value||"삭제")})});
+  r.append("보강예정일",i);if(x.makeup){const b=el("button","","해당일 보기");b.onclick=()=>{day=x.makeup;render()};r.append(b)}else r.append(el("span","tag","날짜를 선택해 주세요"));a.append(r)}
+ (x.notes||[]).forEach(n=>{const d=el("div","note w-"+n.w,n.w+": "+n.m);d.append(el("small","",fmt(n.t)));a.append(d)});
+ const r=el("div","row"),i=el("input"),b=el("button","","답변 남기기");i.type="text";i.maxLength=200;i.placeholder="간단한 답변";i.id="n"+id+(make?"m":"");b.disabled=!ready;
+ const w=el("select");w.id="w"+i.id;w.setAttribute("aria-label","답변 작성자");["아들","엄마","아빠","동생"].forEach(n=>w.append(el("option","",n)));w.value=who;w.className="w-"+who;w.onchange=()=>{who=w.value;try{localStorage.setItem("who",who)}catch(e){}render()};
+ b.onclick=()=>{const m=i.value.trim();if(!m)return;i.value="";save(id,y=>y.notes.push({t:new Date().toISOString(),w:who,m}))};r.append(w,i,b);a.append(r);
+ if(x.hist&&x.hist.length){const d=el("details");d.id="h"+id+(make?"m":"");d.append(el("summary","","시간 이력 "+x.hist.length+"건"));[...x.hist].reverse().forEach(h=>d.append(el("div","",fmt(h.t)+"  "+h.w+"  "+h.a)));a.append(d)}
+ return a;
+}
+function render(){
+ const v=$("#view"),keep={},open=[...v.querySelectorAll("details[open]")].map(d=>d.id),f=document.activeElement?.id;
+ v.querySelectorAll("input[type=text]").forEach(i=>keep[i.id]=i.value);v.textContent="";
+ const st=ids.map(i=>status(get(i)));const mks=ids.filter(i=>get(i).need&&get(i).makeup);$("#sum").textContent=`전체 ${ids.length+mks.length}개(보강 ${mks.length}개 포함) 중 완료 ${st.filter(s=>s.startsWith("완료")).length+mks.filter(i=>get(i).bs&&get(i).be).length}개, 미완료 ${st.filter(s=>s=="미완료").length}개`;
+ $("#tD").className=tab=="D"?"on":"";$("#tA").className=tab=="A"?"on":"";
+ const mk=d=>ids.filter(i=>get(i).need&&get(i).makeup==d);
+ if(tab=="D"){
+  const bar=el("div","bar nav"),p=el("button","","이전"),n=el("button","","다음"),i=el("input");i.type="date";i.value=day;i.id="dp";
+  const move=k=>{const d=new Date(day+"T12:00Z");d.setUTCDate(d.getUTCDate()+k);day=d.toISOString().slice(0,10);render()};
+  p.onclick=()=>move(-1);n.onclick=()=>move(1);i.onchange=()=>{if(i.value){day=i.value;render()}};bar.append(p,i,n,el("b","lbl",nm(day)+" "+(PLAN[day]?.k||(mk(day).length?"보강일":"학습 없음"))));v.append(bar);
+  mk(day).forEach(id=>v.append(card(id,true)));
+  (PLAN[day]?.t||[]).forEach((_,k)=>v.append(card(day+"_"+k)));
+  if(!PLAN[day]?.t.length&&!mk(day).length)v.append(el("p","",PLAN[day]?.note||"계획된 학습이 없습니다."));
+ }else{
+  [...new Set([...days,...ids.map(i=>get(i).makeup).filter(Boolean),today()])].sort().forEach(d=>{
+   const own=(PLAN[d]?.t||[]).map((_,k)=>status(get(d+"_"+k))),m=mk(d);if(!own.length&&!m.length&&d!=today())return;
+   const b=el("button","day");const miss=own.filter(s=>s=="미완료").length;
+   const done=own.filter(s=>s.startsWith("완료")).length+m.filter(i=>get(i).bs&&get(i).be).length,all=own.length+m.length;
+   const mark=!all?"":done==all?"전부 완료":miss||d<today()?"미완료":"";if(mark)b.classList.add(mark=="미완료"?"ng":"ok");
+   b.append(el("span","",nm(d)+(m.length?` [보강 ${m.length}]`:"")),el("span","",all?`${mark} ${done}/${all}`:d<days[0]?"방학 전":PLAN[d]?.k||"학습 없음"));
+   if(d==today()){b.classList.add("now");b.firstChild.prepend(el("em","today","Today"))}
+   b.onclick=()=>{day=d;tab="D";render()};v.append(b)});
+ }
+ open.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});
+ for(const k in keep){const i=document.getElementById(k);if(i)i.value=keep[k]}
+ if(f)document.getElementById(f)?.focus();
+}
+$("#tD").onclick=()=>{tab="D";render()};$("#tA").onclick=()=>{tab="A";render()};
+try{who=localStorage.getItem("who")||"아들"}catch(e){}
+render();
+async function load(){
+ if(!sb||pending)return;const{data,error}=await sb.from("tasks").select("id,data");
+ if(error){$("#msg").textContent="기록을 불러오지 못했습니다.";return}
+ if(pending)return;const n=Object.fromEntries(data.map(r=>[r.id,r.data])),changed=!ready||JSON.stringify(n)!=JSON.stringify(S);
+ S=n;ready=true;$("#msg").textContent="";if(changed)render();
+}
+function login(){
+ const m=$("#msg");m.textContent="";const e=el("input"),p=el("input"),b=el("button","","로그인"),t=el("div");
+ e.type="email";e.placeholder="가족 이메일";p.type="password";p.placeholder="비밀번호";
+ b.onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:e.value.trim(),password:p.value});
+  if(error){t.textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.";return}start()};
+ m.append(e,p,b,t);
+}
+function start(){$("#msg").textContent="";load();setInterval(load,10000)}
+(async()=>{
+ if(SUPABASE_URL.includes("여기에")){$("#msg").textContent="index.html에 Supabase 주소와 키를 입력해 주세요.";return}
+ sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const{data}=await sb.auth.getSession();data.session?start():login();
+})();
+</script></body></html>
